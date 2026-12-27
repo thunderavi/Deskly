@@ -1,3 +1,12 @@
+# Stage 1: Build React Flow Flowchart Studio (Vite)
+FROM node:20-alpine AS studio-builder
+WORKDIR /ui
+COPY flowchart-ui/package.json ./
+RUN npm install --no-audit --no-fund
+COPY flowchart-ui/ ./
+RUN mkdir -p /app/static/studio && npm run build
+
+# Stage 2: Python FastAPI runtime
 FROM python:3.11-slim
 
 ENV PYTHONUNBUFFERED=1 \
@@ -10,6 +19,7 @@ COPY requirements.txt .
 RUN pip install -r requirements.txt
 
 COPY . .
+COPY --from=studio-builder /app/static/studio /app/app/static/studio
 
 EXPOSE 8000
 

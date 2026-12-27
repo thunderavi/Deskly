@@ -1,0 +1,10 @@
+.git
+.env
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+data/chroma/
+flowchart-ui/node_modules/
+*.wav
+*.mp3

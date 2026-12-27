@@ -12,7 +12,7 @@ from typing import Any
 from dotenv import load_dotenv
 from fastapi import FastAPI, File, Form, HTTPException, Request, Response, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -35,6 +35,8 @@ from app.conversations import (
     patch_conversation as db_patch_conversation,
     upsert_conversation as db_upsert_conversation,
 )
+from app.flowchart_routes import router as flowchart_router
+from app.flowchart_tools import ensure_flowchart_tables
 from app.guardrails import sanitize_user_name
 from app.mcp_client import call_mcp_tool
 from app.voice import (
@@ -53,6 +55,7 @@ async def lifespan(_app: FastAPI):
     try:
         ensure_conversation_tables()
         ensure_auth_and_seed_tables()
+        ensure_flowchart_tables()
     except Exception:
         pass
 
@@ -95,9 +98,39 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(flowchart_router)
+
 _static_dir = Path(__file__).parent / "static"
 if _static_dir.exists():
     app.mount("/static", StaticFiles(directory=str(_static_dir)), name="static")
+
+_studio_dir = _static_dir / "studio"
+
+
+@app.get("/studio", response_class=HTMLResponse)
+@app.get("/studio/", response_class=HTMLResponse)
+def studio_index():
+    idx = _studio_dir / "index.html"
+    if not idx.exists():
+        return HTMLResponse(
+            "<h2>Flowchart Studio build not found. Run docker compose up --build.</h2>",
+            status_code=503,
+        )
+    return FileResponse(str(idx))
+
+
+@app.get("/studio/{subpath:path}")
+def studio_assets(subpath: str):
+    if not _studio_dir.exists():
+        raise HTTPException(status_code=503, detail="Flowchart Studio is not built yet.")
+    base = _studio_dir.resolve()
+    target = (base / subpath).resolve()
+    if str(target).startswith(str(base)) and target.is_file():
+        return FileResponse(str(target))
+    idx = base / "index.html"
+    if idx.is_file():
+        return FileResponse(str(idx))
+    raise HTTPException(status_code=404, detail="Studio asset not found.")
 
 
 def _get_opt_session_user(request: Request) -> dict[str, Any] | None:

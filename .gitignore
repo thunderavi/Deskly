@@ -8,3 +8,5 @@ data/chroma/
 *.wav
 *.mp3
 .DS_Store
+flowchart-ui/node_modules/
+app/static/studio/

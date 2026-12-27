@@ -72,6 +72,43 @@ CREATE INDEX IF NOT EXISTS idx_conv_messages_conv_id
 CREATE INDEX IF NOT EXISTS idx_conv_employee_id
     ON conversations(employee_id, updated_at DESC);
 
+CREATE TABLE IF NOT EXISTS flowcharts (
+    flowchart_id VARCHAR(32) PRIMARY KEY,
+    owner_id VARCHAR(16) NOT NULL DEFAULT '',
+    conversation_id VARCHAR(64) NOT NULL DEFAULT '',
+    title VARCHAR(160) NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    category VARCHAR(32) NOT NULL DEFAULT 'Process',
+    status VARCHAR(16) NOT NULL DEFAULT 'draft',
+    version INT NOT NULL DEFAULT 1,
+    graph_json JSONB NOT NULL DEFAULT '{"nodes":[],"edges":[]}'::jsonb,
+    tests_json JSONB NOT NULL DEFAULT '[]'::jsonb,
+    plan_json JSONB NOT NULL DEFAULT '{}'::jsonb,
+    mermaid_code TEXT NOT NULL DEFAULT '',
+    source_policy VARCHAR(160) NOT NULL DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS flowchart_versions (
+    id BIGSERIAL PRIMARY KEY,
+    flowchart_id VARCHAR(32) NOT NULL REFERENCES flowcharts(flowchart_id) ON DELETE CASCADE,
+    version INT NOT NULL,
+    actor VARCHAR(16) NOT NULL DEFAULT 'user',
+    summary VARCHAR(240) NOT NULL DEFAULT '',
+    ops_json JSONB NOT NULL DEFAULT '[]'::jsonb,
+    token_usage_json JSONB NOT NULL DEFAULT '{}'::jsonb,
+    graph_json JSONB NOT NULL DEFAULT '{"nodes":[],"edges":[]}'::jsonb,
+    tests_json JSONB NOT NULL DEFAULT '[]'::jsonb,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_flowchart_versions_fid
+    ON flowchart_versions(flowchart_id, version DESC);
+
+CREATE INDEX IF NOT EXISTS idx_flowcharts_conv_id
+    ON flowcharts(conversation_id, updated_at DESC);
+
 INSERT INTO employees (employee_id, full_name, department, role, email, phone, hire_date) VALUES
 ('E101', 'Aarav Sharma', 'Engineering', 'Senior Backend Engineer', 'aarav.sharma@company.com', '+91-9876543210', '2022-03-15'),
 ('E102', 'Priya Nair', 'Product', 'Product Manager', 'priya.nair@company.com', '+91-9811223344', '2023-06-01'),

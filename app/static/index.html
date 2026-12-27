@@ -2966,6 +2966,10 @@
         <button class="mode-switch-btn active" onclick="switchAppMode('user')">User</button>
         <button class="mode-switch-btn" onclick="switchAppMode('admin')">Admin</button>
       </div>
+      <a class="nav-btn" href="/studio" aria-label="Open Flowchart Studio" title="Flowchart Studio" style="text-decoration:none;">
+        <svg class="icon mobile-only-btn" viewBox="0 0 24 24"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="15" width="6" height="6" rx="1"/><path d="M6 9v3a3 3 0 0 0 3 3h6"/></svg>
+        <span class="nav-label-hide-mobile">Flows</span>
+      </a>
       <button class="nav-btn" onclick="openTicketsPage(false)" aria-label="View tickets" title="Tickets">
         <svg class="icon mobile-only-btn" viewBox="0 0 24 24"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2z"/></svg>
         <span class="nav-label-hide-mobile">Tickets</span>
@@ -3997,6 +4001,13 @@
 
       const ticketHtml = m.ticket ? renderTicketCardHtml(m.ticket) : "";
 
+      const vizPrompt = excerpts.length
+        ? `Make a flowchart for ${excerpts[0].doc_title || excerpts[0].source} (${excerpts[0].section || ""}).`
+        : "";
+      const vizAction = vizPrompt
+        ? `<a class="mini-action" href="/studio?prompt=${encodeURIComponent(vizPrompt)}" style="text-decoration:none;color:var(--accent);">${ICONS.doc}<span>Visualize this</span></a>`
+        : "";
+
       return `
         <div class="msg-row ai">
           <div class="ai-msg">
@@ -4008,6 +4019,7 @@
               <div class="hover-actions">
                 <button class="mini-action" onclick="copyMessage(${idx}, this)">${ICONS.copy}<span>Copy</span></button>
                 <button class="mini-action" onclick="playMessageAloud(${idx})">${ICONS.play}<span>Play aloud</span></button>
+                ${vizAction}
               </div>
             </div>
           </div>
@@ -6993,10 +7005,14 @@
       const sec = doc && (doc.sections || [])[secIdx];
       if (!doc || !sec) return;
       document.getElementById("adm-detail-title").textContent = sec.section;
+      const kbVizPrompt = `Make a flowchart for ${sec.section} from ${doc.doc_title}.`;
       document.getElementById("adm-detail-body").innerHTML = `
         <div style="font-size:13px;color:#667085;">${escapeHtml(doc.doc_title)} · ${escapeHtml(doc.source)}</div>
         <div class="excerpt-text">${escapeHtml(sec.preview)}...</div>
-        <button class="btn-primary" onclick="closeAllDrawers(); switchAppMode('user'); sendMessage('Explain ${escapeHtml(sec.section)} from ${escapeHtml(doc.doc_title)}')">Ask about this</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn-primary" onclick="closeAllDrawers(); switchAppMode('user'); sendMessage('Explain ${escapeHtml(sec.section)} from ${escapeHtml(doc.doc_title)}')">Ask about this</button>
+          <a class="btn-secondary" href="/studio?prompt=${encodeURIComponent(kbVizPrompt)}" style="text-decoration:none;display:inline-flex;align-items:center;">Visualize this</a>
+        </div>
       `;
       document.getElementById("drawer-admin-detail").classList.add("open");
       document.getElementById("scrim").classList.add("open");
