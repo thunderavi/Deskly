@@ -4000,6 +4000,7 @@
         : "";
 
       const ticketHtml = m.ticket ? renderTicketCardHtml(m.ticket) : "";
+      const fcCardHtml = m.flowchart ? renderFlowchartCardHtml(m.flowchart) : "";
 
       const vizPrompt = excerpts.length
         ? `Make a flowchart for ${excerpts[0].doc_title || excerpts[0].source} (${excerpts[0].section || ""}).`
@@ -4015,6 +4016,7 @@
             <div class="ai-content">
               <div class="ai-text">${formatRichText(m.text)}</div>
               ${ticketHtml}
+              ${fcCardHtml}
               ${(chipsHtml || piiHtml) ? `<div class="meta-row">${chipsHtml}${piiHtml}</div>` : ""}
               <div class="hover-actions">
                 <button class="mini-action" onclick="copyMessage(${idx}, this)">${ICONS.copy}<span>Copy</span></button>
@@ -4022,6 +4024,24 @@
                 ${vizAction}
               </div>
             </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderFlowchartCardHtml(fc) {
+      const fid = encodeURIComponent(fc.flowchart_id);
+      return `
+        <div class="ticket-card" style="border-color:rgba(47,107,255,0.28);background:#F5F7FB;">
+          <div class="ticket-card-top">
+            <span class="ticket-id" style="color:#2F6BFF;">${escapeHtml(fc.category || "Process")} · v${fc.version || 1}</span>
+            <span class="status-pill resolved">Published</span>
+          </div>
+          <h4 class="ticket-title">${escapeHtml(fc.title || "Flowchart")}</h4>
+          ${fc.source_policy ? `<div style="font-size:12px;color:#667085;margin-bottom:8px;">Source: ${escapeHtml(fc.source_policy)}</div>` : ""}
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <a class="btn-primary" href="/studio?id=${fid}&mode=voice" style="text-decoration:none;display:inline-flex;align-items:center;">Explain with voice</a>
+            <a class="btn-secondary" href="/studio?id=${fid}" style="text-decoration:none;display:inline-flex;align-items:center;">Open chart</a>
           </div>
         </div>
       `;
@@ -4449,6 +4469,7 @@
           source_excerpts: data.source_excerpts || [],
           follow_ups: data.follow_ups || [],
           ticket: data.ticket || null,
+          flowchart: data.flowchart || null,
         };
         chat.messages.push(aiMsgObj);
         chat.active_topic = lastActiveTopic;
@@ -4457,10 +4478,14 @@
         chat.updatedAt = new Date().toISOString();
         saveChats();
         renderHistory();
-        syncMessagePairToDB(chat, userMsgObj, aiMsgObj);
+        await syncMessagePairToDB(chat, userMsgObj, aiMsgObj);
         removeLoadingFromFeed();
         renderChatMessages();
         refreshOpenTicketsBadge();
+        // Direct explain-via-flowchart: go straight to Voice Explanation instead of reading text first!
+        if (data.route === "flowchart_explain" && data.flowchart && data.flowchart.flowchart_id) {
+          window.location.href = `/studio?id=${encodeURIComponent(data.flowchart.flowchart_id)}&mode=voice`;
+        }
       } catch (err) {
         removeLoadingFromFeed();
         const errMsgObj = { role: "ai", text: "Unable to reach the helpdesk right now. " + err.message };
@@ -5939,6 +5964,12 @@
           if (meta.ticket) {
             voiceSessionHadTicket = meta.ticket;
             refreshOpenTicketsBadge();
+          }
+          if (meta.route === "flowchart_explain" && meta.flowchart && meta.flowchart.flowchart_id) {
+            try { exitVoiceMode(); } catch {}
+            window.location.href = `/studio?id=${encodeURIComponent(meta.flowchart.flowchart_id)}&mode=voice`;
+            resolveDone();
+            return;
           }
           if (meta.blocked) {
             const blkMsg = meta.block_reason === "unauthorized_employee"

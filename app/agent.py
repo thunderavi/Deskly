@@ -181,6 +181,14 @@ NO_CONFIRM_RE = re.compile(
     re.IGNORECASE,
 )
 
+FLOWCHART_EXPLAIN_RE = re.compile(
+    r"\b(explain\s+(?:me\s+)?(?:this\s+|it\s+)?(?:through|via|with|in|using)\s+(?:a\s+)?(?:flow\s*chart|flowchart|diagram)|"
+    r"explain\s+(?:this|the)\s+flow|show\s+(?:me\s+)?(?:the\s+)?[\w\s]{2,30}\s+(?:process|flow\s*chart|flowchart|flow|diagram)|"
+    r"(?:open|see|view)\s+(?:the\s+)?[\w\s]{0,30}\s*(?:flow\s*chart|flowchart|diagram)|"
+    r"explain\s+(?:this\s+|it\s+)?in\s+detail)\b",
+    re.IGNORECASE,
+)
+
 EMP_ID_RE = re.compile(r"\bE[-\s]?(\d{3,})\b", re.IGNORECASE)
 
 
@@ -849,6 +857,46 @@ async def _run_pipeline(
             "timings": timings,
         }
 
+    # Direct explain-via-flowchart handoff (AFTER injection & PII checks!):
+    # When a matching published flowchart exists, go straight to Voice Explanation instead of reading text first.
+    if FLOWCHART_EXPLAIN_RE.search(sanitized) or (pending_action == "details" and YES_CONFIRM_RE.match(sanitized)):
+        try:
+            from app.flowchart_tools import find_matching_flowchart
+            lookup_q = f"{sanitized} {active_topic or ''}".strip()
+            matched_fc = find_matching_flowchart(lookup_q, is_admin=False)
+            if matched_fc and matched_fc.get("flowchart_id"):
+                fc_summary = {
+                    "flowchart_id": matched_fc["flowchart_id"],
+                    "title": matched_fc["title"],
+                    "category": matched_fc["category"],
+                    "version": matched_fc["version"],
+                    "source_policy": matched_fc.get("source_policy") or "",
+                }
+                trace.append({"step": "Flowchart Lookup", "status": "executed", "detail": f"Matched published chart {fc_summary['flowchart_id']} ({fc_summary['title']})"})
+                return {
+                    "early": True,
+                    "answer": f"Opening the {fc_summary['title']} flowchart to explain it step by step.",
+                    "rewritten_query": sanitized,
+                    "context_changed": False,
+                    "route": "flowchart_explain",
+                    "flowchart": fc_summary,
+                    "blocked": False,
+                    "block_reason": "",
+                    "pii_redacted": redactions,
+                    "sources": [fc_summary["source_policy"]] if fc_summary["source_policy"] else [],
+                    "source_excerpts": [],
+                    "follow_ups": [],
+                    "ticket": None,
+                    "active_topic": active_topic,
+                    "set_user_name": "",
+                    "pending_action": "",
+                    "pending_value": "",
+                    "trace": trace,
+                    "timings": timings,
+                }
+        except Exception:
+            pass
+
     # Collapse accidental doubled leading letters from Whisper (e.g., "Lleave policies." -> "leave policies.")
     sanitized_norm = re.sub(r"\b([A-Za-z])\1([a-z]{2,})", r"\1\2", sanitized)
     if sanitized_norm.lower() != sanitized.lower() and _match_policy_source_from_text(sanitized_norm):
@@ -1336,6 +1384,7 @@ async def stream_agent_sentences(
             "source_excerpts": prep["source_excerpts"],
             "follow_ups": prep["follow_ups"],
             "ticket": None,
+            "flowchart": prep.get("flowchart"),
             "active_topic": prep["active_topic"],
             "timings": prep["timings"],
             "trace": prep["trace"],

@@ -12,8 +12,10 @@ import {
   useReactFlow,
 } from "@xyflow/react";
 import { studioApi } from "./api.js";
+import VoiceExplainer from "./components/VoiceExplainer.jsx";
 import { downloadJson, downloadMermaid, downloadPng, downloadSvg } from "./exportUtils.js";
 import { NODE_TYPES } from "./nodes/CustomNodes.jsx";
+import { applyDagreLayout } from "./utils/dagreLayout.js";
 
 function graphToFlow(graph) {
   const nodes = (graph?.nodes || []).map((n) => ({
@@ -25,6 +27,10 @@ function graphToFlow(graph) {
       note: n.note || "",
       origin: n.origin || "user_defined",
       source_ref: n.source_ref || "",
+      source_file: n.source_file || "",
+      section: n.section || "",
+      supporting_quote: n.supporting_quote || "",
+      quote_verified: n.quote_verified ?? null,
     },
   }));
   const edges = (graph?.edges || []).map((e) => ({
@@ -53,6 +59,10 @@ function flowToGraph(nodes, edges) {
       note: n.data?.note || "",
       origin: n.data?.origin || "user_defined",
       source_ref: n.data?.source_ref || "",
+      source_file: n.data?.source_file || "",
+      section: n.data?.section || "",
+      supporting_quote: n.data?.supporting_quote || "",
+      quote_verified: n.data?.quote_verified ?? null,
       position: {
         x: Math.round((n.position?.x || 0) * 10) / 10,
         y: Math.round((n.position?.y || 0) * 10) / 10,
@@ -64,6 +74,7 @@ function flowToGraph(nodes, edges) {
       to: e.target,
       label: e.label || "",
       condition: e.data?.condition || null,
+      is_default: Boolean(e.data?.is_default),
     })),
   };
 }
@@ -90,6 +101,9 @@ function StudioInner() {
   const [viewMode, setViewMode] = useState("visual"); // visual | mermaid
   const [wireframe, setWireframe] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
+  const [voiceOpen, setVoiceOpen] = useState(false);
+  const [verOpen, setVerOpen] = useState(false);
+  const [versionsList, setVersionsList] = useState([]);
   const [aiTab, setAiTab] = useState("plan"); // plan | edit
 
   // Undo / redo history stack
@@ -172,10 +186,13 @@ function StudioInner() {
   }, [active, applyActiveFlow]);
 
   useEffect(() => {
-    loadAll();
-    // Phase 4: support "Visualize this" deep-links (/studio?prompt=...)
     const params = new URLSearchParams(window.location.search);
+    const reqId = params.get("id");
+    const reqMode = params.get("mode");
     const p = params.get("prompt");
+    loadAll(reqId || null).then(() => {
+      if (reqMode === "voice") setVoiceOpen(true);
+    });
     if (p) {
       setPlanInput(p);
       setAiTab("plan");
@@ -513,6 +530,27 @@ function StudioInner() {
     }
   };
 
+  const createFromPolicyPrompt = async () => {
+    if (!canEdit) return;
+    const topic = prompt("Create flowchart strictly from policy (e.g. 'lost laptop' or 'it_security_policy.md'):", "lost laptop");
+    if (!topic || !topic.trim()) return;
+    setBanner({ kind: "info", text: `Reading full policy file & verifying supporting quotes for "${topic.trim()}"...` });
+    try {
+      const cat = /leave|sick|annual|holiday|parental/i.test(topic) ? "HR" : "IT";
+      const res = await studioApi.fromPolicy(topic.trim(), "", cat);
+      const fc = res.flowchart;
+      setFlowcharts((l) => [fc, ...l]);
+      applyActiveFlow(fc, true);
+      const q = res.quote_verification || { verified: 0, flagged: 0 };
+      setBanner({
+        kind: q.flagged > 0 ? "warn" : "info",
+        text: `Created "${fc.title}" from ${fc.source_policy}. Quotes: ${q.verified} verified, ${q.flagged} flagged.`,
+      });
+    } catch (err) {
+      setBanner({ kind: "err", text: err.message });
+    }
+  };
+
   const createBlank = async () => {
     if (!canEdit) return;
     try {
@@ -654,6 +692,43 @@ function StudioInner() {
     );
   }
 
+  const handleAutoLayout = () => {
+    if (!canEdit || !active) return;
+    pushHistory();
+    const laid = applyDagreLayout(nodes, edges, "TB");
+    setNodes(laid);
+    setDirty(true);
+    setTimeout(() => fitView({ padding: 0.22, duration: 300 }), 60);
+    setBanner({ kind: "info", text: "Applied Dagre automatic layout. Click Save to keep positions." });
+  };
+
+  const openVersions = async () => {
+    if (!active) return;
+    try {
+      const res = await studioApi.versions(active.flowchart_id);
+      setVersionsList(res.versions || []);
+      setVerOpen(true);
+    } catch (err) {
+      setBanner({ kind: "err", text: err.message });
+    }
+  };
+
+  const handleRestoreVersion = async (ver) => {
+    if (!active || !canEdit) return;
+    try {
+      const res = await studioApi.restore(active.flowchart_id, ver, active.version);
+      applyActiveFlow(res.flowchart, true);
+      setVerOpen(false);
+      setBanner({ kind: "info", text: `Restored v${ver} as new draft v${res.flowchart.version}.` });
+    } catch (err) {
+      setBanner({ kind: "err", text: err.message });
+    }
+  };
+
+  if (voiceOpen && active) {
+    return <VoiceExplainer flowchart={active} onExit={() => setVoiceOpen(false)} />;
+  }
+
   return (
     <div className={`studio-shell ${wireframe ? "wireframe" : ""}`}>
       <header className="studio-topbar">
@@ -692,6 +767,17 @@ function StudioInner() {
           )}
           <button className="btn sm" onClick={() => fitView({ padding: 0.22, duration: 250 })} disabled={!active}>Fit</button>
           {active && (
+            <button className="btn sm primary" onClick={() => setVoiceOpen(true)} title="Read-only voice walkthrough">
+              Explain with voice
+            </button>
+          )}
+          {canEdit && active && (
+            <>
+              <button className="btn sm" onClick={handleAutoLayout} title="Dagre automatic layout">Auto-layout</button>
+              <button className="btn sm" onClick={openVersions} title="Version history">History</button>
+            </>
+          )}
+          {active && (
             <div className="export-wrap" onClick={(e) => e.stopPropagation()}>
               <button className="btn sm" onClick={() => setExportOpen((o) => !o)}>Export &#9662;</button>
               {exportOpen && (
@@ -725,7 +811,12 @@ function StudioInner() {
           <div>
             <div className="rail-section-title">
               <span>Flowcharts</span>
-              {canEdit && <button className="btn sm" onClick={createBlank}>+ Blank</button>}
+              {canEdit && (
+                <span style={{ display: "inline-flex", gap: 4 }}>
+                  <button className="btn sm" onClick={createFromPolicyPrompt} title="Create strictly from full policy doc">Policy</button>
+                  <button className="btn sm" onClick={createBlank}>+ Blank</button>
+                </span>
+              )}
             </div>
             {loading ? (
               <div style={{ fontSize: 12, color: "var(--text-2)" }}>Loading...</div>
@@ -799,7 +890,21 @@ function StudioInner() {
 
           {!canEdit && (
             <div className="banner info">
-              <span>Read-only Employee view — only published flowcharts are shown.</span>
+              <span>Read-only Employee view — only published flowcharts are shown. Click "Explain with voice" to hear a guided walkthrough.</span>
+            </div>
+          )}
+
+          {canEdit && active?.has_unpublished_changes && (
+            <div className="banner warn">
+              <span>Draft v{active.version} has unpublished edits — Employees still see frozen published v{active.published_version}.</span>
+              <button className="btn sm primary" onClick={togglePublish}>Republish</button>
+            </div>
+          )}
+
+          {canEdit && active?.status === "needs_review" && (
+            <div className="banner err">
+              <span>Source policy changed after re-indexing — review quotes and republish when verified.</span>
+              <button className="btn sm primary" onClick={togglePublish}>Approve &amp; Publish</button>
             </div>
           )}
 
@@ -876,6 +981,15 @@ function StudioInner() {
                 <option value="policy">Policy</option>
               </select>
               <button className="btn sm danger" onClick={deleteSelectedNode}>Delete</button>
+              {selectedNode.data?.origin === "policy" && (selectedNode.data?.supporting_quote || selectedNode.data?.source_file) && (
+                <div className="quote-box">
+                  <strong>{selectedNode.data.source_file || selectedNode.data.source_ref}</strong>
+                  {selectedNode.data.section ? ` · ${selectedNode.data.section}` : ""}{" "}
+                  {selectedNode.data.quote_verified === true && <span className="verify-badge ok">&#10003; Verified</span>}
+                  {selectedNode.data.quote_verified === false && <span className="verify-badge warn">! Unverified quote</span>}
+                  {selectedNode.data.supporting_quote && <div style={{ marginTop: 3 }}>"{selectedNode.data.supporting_quote}"</div>}
+                </div>
+              )}
             </div>
           )}
 
@@ -1131,6 +1245,32 @@ function StudioInner() {
           )}
         </aside>
       </div>
+      {verOpen && (
+        <div className="modal-backdrop" onClick={() => setVerOpen(false)}>
+          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+              <strong style={{ fontSize: 16 }}>Version History ({active?.title})</strong>
+              <button className="btn sm" onClick={() => setVerOpen(false)}>&times;</button>
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              {versionsList.map((v) => (
+                <div key={v.version} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, padding: 10, border: "1px solid var(--border)", borderRadius: 10 }}>
+                  <div>
+                    <div style={{ fontSize: 13, fontWeight: 600 }}>v{v.version} · {v.actor}</div>
+                    <div style={{ fontSize: 12, color: "var(--text-2)" }}>{v.summary}</div>
+                    {v.token_usage?.total_tokens > 0 && (
+                      <div className="token-meta">{v.token_usage.model} · {v.token_usage.total_tokens} tokens</div>
+                    )}
+                  </div>
+                  {canEdit && v.version !== active?.version && (
+                    <button className="btn sm" onClick={() => handleRestoreVersion(v.version)}>Restore</button>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

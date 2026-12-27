@@ -19,6 +19,7 @@ WHISPER_DOMAIN_PROMPT = (
     "Leave policy, annual leave, sick leave, parental leave, carry-over, public holidays, "
     "IT security, password, MFA, VPN, WireGuard, GlobalProtect, encryption, laptop, lost device, "
     "remote work, hybrid work, home office stipend, ticket, E101, E102, E103, E104, "
+    "flowchart, flow chart, Flowchart Studio, diagram, visualize, explain this flow, "
     "Priya, Aarav, Rohan, Sneha, Navi."
 )
 
@@ -195,6 +196,13 @@ def transcribe_audio_with_meta(audio_bytes: bytes, filename: str = "audio.wav") 
     else:
         confidence = "high"
 
+    # Normalize common Whisper phonetic mishearings of "flowchart"
+    text = re.sub(
+        r"\b(?:float\s*jart|flow\s*jart|float\s*chart|flow\s*cart|flo\s*chart|flow\s*chat|flow\s*chert)\b",
+        "flowchart",
+        text,
+        flags=re.IGNORECASE,
+    )
     return {
         "text": text,
         "confidence": confidence,

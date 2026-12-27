@@ -36,7 +36,7 @@ from app.conversations import (
     upsert_conversation as db_upsert_conversation,
 )
 from app.flowchart_routes import router as flowchart_router
-from app.flowchart_tools import ensure_flowchart_tables
+from app.flowchart_tools import ensure_flowchart_tables, mark_charts_needs_review_on_reindex
 from app.guardrails import sanitize_user_name
 from app.mcp_client import call_mcp_tool
 from app.voice import (
@@ -1195,7 +1195,12 @@ def api_policies():
 def api_reindex_policies():
     rag = get_rag()
     stats = rag.index_policies(reset=True)
-    return {"status": "reindexed", **stats}
+    flagged = []
+    try:
+        flagged = mark_charts_needs_review_on_reindex()
+    except Exception:
+        flagged = []
+    return {"status": "reindexed", "charts_marked_needs_review": flagged, **stats}
 
 
 @app.get("/api/audit")

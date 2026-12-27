@@ -72,4 +72,29 @@ export const studioApi = {
       method: "POST",
       body: JSON.stringify({ test_id }),
     }),
+  fromPolicy: (topic_or_file, title = "", category = "IT") =>
+    apiJson("/api/flowcharts/from-policy", {
+      method: "POST",
+      body: JSON.stringify({ topic_or_file, title, category }),
+    }),
+  restore: (id, target_version, expected_version) =>
+    apiJson(`/api/flowcharts/${encodeURIComponent(id)}/restore/${target_version}`, {
+      method: "POST",
+      body: JSON.stringify({ expected_version }),
+    }),
+  narration: (id, force = false) =>
+    apiJson(`/api/flowcharts/${encodeURIComponent(id)}/narration`, {
+      method: "POST",
+      body: JSON.stringify({ force }),
+    }),
+  narrationAudio: (id, text, voice = "en-US-AriaNeural") =>
+    apiJson(`/api/flowcharts/${encodeURIComponent(id)}/narration/audio`, {
+      method: "POST",
+      body: JSON.stringify({ text, voice }),
+    }),
+  narrationQA: (id, current_node_id, question) =>
+    apiJson(`/api/flowcharts/${encodeURIComponent(id)}/narration/qa`, {
+      method: "POST",
+      body: JSON.stringify({ current_node_id, question }),
+    }),
 };

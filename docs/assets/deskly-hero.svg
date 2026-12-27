@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 260" width="960" height="260" role="img" aria-label="Deskly — AI HR and IT Helpdesk with Flowchart Studio">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="55%" stop-color="#F5F8FF"/>
+      <stop offset="100%" stop-color="#EAF0FF"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#2F6BFF" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#2F6BFF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="accentGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#2F6BFF"/>
+      <stop offset="100%" stop-color="#6A8DFF"/>
+    </linearGradient>
+    <clipPath id="cardClip">
+      <rect width="960" height="260" rx="20"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#cardClip)">
+    <rect width="960" height="260" rx="20" fill="url(#bgGrad)" stroke="#E4E8F0" stroke-width="2"/>
+    <!-- Subtle dot grid -->
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.1" fill="#D5DCE8"/>
+    </pattern>
+    <rect width="960" height="260" fill="url(#dots)" opacity="0.55"/>
+
+    <!-- Soft ambient glow behind globe -->
+    <circle cx="155" cy="130" r="115" fill="url(#glow)">
+      <animate attributeName="r" values="105;124;105" dur="4.2s" repeatCount="indefinite"/>
+    </circle>
+
+    <!-- Animated Wireframe Globe -->
+    <g transform="translate(155,130)">
+      <!-- Outer tilted orbit ring 1 -->
+      <g transform="rotate(-24)">
+        <ellipse rx="84" ry="26" fill="none" stroke="#2F6BFF" stroke-width="1.3" opacity="0.38"/>
+        <circle r="4.5" fill="#2F6BFF">
+          <animateMotion dur="6s" repeatCount="indefinite" path="M -84,0 A 84,26 0 1,1 84,0 A 84,26 0 1,1 -84,0"/>
+        </circle>
+      </g>
+      <!-- Outer tilted orbit ring 2 -->
+      <g transform="rotate(28)">
+        <ellipse rx="78" ry="22" fill="none" stroke="#6A8DFF" stroke-width="1.2" opacity="0.32"/>
+        <circle r="3.8" fill="#12945A">
+          <animateMotion dur="7.5s" repeatCount="indefinite" path="M 78,0 A 78,22 0 1,0 -78,0 A 78,22 0 1,0 78,0"/>
+        </circle>
+      </g>
+      <!-- Globe sphere -->
+      <circle r="54" fill="#FFFFFF" fill-opacity="0.72" stroke="#2F6BFF" stroke-width="2"/>
+      <ellipse rx="22" ry="54" fill="none" stroke="#2F6BFF" stroke-width="1.4" opacity="0.75">
+        <animate attributeName="rx" values="22;44;10;22" dur="8s" repeatCount="indefinite"/>
+      </ellipse>
+      <ellipse rx="42" ry="54" fill="none" stroke="#6A8DFF" stroke-width="1.2" opacity="0.45">
+        <animate attributeName="rx" values="42;12;42" dur="8s" repeatCount="indefinite"/>
+      </ellipse>
+      <ellipse rx="54" ry="18" fill="none" stroke="#2F6BFF" stroke-width="1.3" opacity="0.6"/>
+      <line x1="-54" y1="0" x2="54" y2="0" stroke="#2F6BFF" stroke-width="1.2" opacity="0.45"/>
+      <circle r="10" fill="#2F6BFF" opacity="0.14">
+        <animate attributeName="r" values="8;16;8" dur="3s" repeatCount="indefinite"/>
+      </circle>
+    </g>
+
+    <!-- Title & Tagline -->
+    <g transform="translate(278,74)">
+      <rect x="0" y="0" width="142" height="26" rx="13" fill="#EAF0FF"/>
+      <circle cx="15" cy="13" r="4" fill="#12945A">
+        <animate attributeName="opacity" values="1;0.3;1" dur="1.8s" repeatCount="indefinite"/>
+      </circle>
+      <text x="27" y="17.5" font-family="Figtree, -apple-system, BlinkMacSystemFont, sans-serif" font-size="12" font-weight="600" fill="#2F6BFF">AI Helpdesk · Live</text>
+
+      <text x="0" y="76" font-family="Figtree, -apple-system, BlinkMacSystemFont, sans-serif" font-size="54" font-weight="700" fill="#1C2333" letter-spacing="-1">Deskly</text>
+      <text x="0" y="108" font-family="Figtree, -apple-system, BlinkMacSystemFont, sans-serif" font-size="18" font-weight="500" fill="#667085">Enterprise HR &amp; IT Helpdesk Agent + Visual Flowchart Studio</text>
+
+      <!-- Animated Voice Pill -->
+      <g transform="translate(0,126)">
+        <rect x="0" y="0" width="184" height="32" rx="16" fill="url(#accentGrad)"/>
+        <g transform="translate(18,8)" fill="#FFFFFF">
+          <rect x="0" y="5" width="3.5" height="6" rx="1.75">
+            <animate attributeName="height" values="6;14;6" dur="0.9s" repeatCount="indefinite"/>
+            <animate attributeName="y" values="5;1;5" dur="0.9s" repeatCount="indefinite"/>
+          </rect>
+          <rect x="6.5" y="2" width="3.5" height="12" rx="1.75">
+            <animate attributeName="height" values="12;4;12" dur="0.75s" repeatCount="indefinite"/>
+            <animate attributeName="y" values="2;6;2" dur="0.75s" repeatCount="indefinite"/>
+          </rect>
+          <rect x="13" y="4" width="3.5" height="8" rx="1.75">
+            <animate attributeName="height" values="8;15;8" dur="1.05s" repeatCount="indefinite"/>
+            <animate attributeName="y" values="4;0.5;4" dur="1.05s" repeatCount="indefinite"/>
+          </rect>
+          <rect x="19.5" y="6" width="3.5" height="5" rx="1.75">
+            <animate attributeName="height" values="5;12;5" dur="0.82s" repeatCount="indefinite"/>
+            <animate attributeName="y" values="6;2;6" dur="0.82s" repeatCount="indefinite"/>
+          </rect>
+        </g>
+        <text x="52" y="20.5" font-family="Figtree, -apple-system, BlinkMacSystemFont, sans-serif" font-size="13" font-weight="600" fill="#FFFFFF">Voice Walkthrough</text>
+      </g>
+
+      <!-- Subtle Feature Pills -->
+      <g transform="translate(198,126)" font-family="Figtree, -apple-system, BlinkMacSystemFont, sans-serif" font-size="12" font-weight="600">
+        <rect x="0" y="0" width="94" height="32" rx="16" fill="#FFFFFF" stroke="#E4E8F0"/>
+        <text x="47" y="20" text-anchor="middle" fill="#1C2333">RAG + Citations</text>
+        <rect x="104" y="0" width="114" height="32" rx="16" fill="#FFFFFF" stroke="#E4E8F0"/>
+        <text x="161" y="20" text-anchor="middle" fill="#1C2333">Postgres MCP</text>
+        <rect x="228" y="0" width="116" height="32" rx="16" fill="#FFFFFF" stroke="#E4E8F0"/>
+        <text x="286" y="20" text-anchor="middle" fill="#1C2333">React Flow UI</text>
+      </g>
+    </g>
+  </g>
+</svg>
